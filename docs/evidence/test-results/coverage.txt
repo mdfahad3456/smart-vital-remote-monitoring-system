@@ -1,0 +1,51 @@
+coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                                      Stmts   Miss  Cover
+-------------------------------------------------------------
+backend/app/__init__.py                       0      0   100%
+backend/app/api/__init__.py                   0      0   100%
+backend/app/api/deps.py                      78      3    96%
+backend/app/api/v1/__init__.py                0      0   100%
+backend/app/api/v1/admin.py                  20      3    85%
+backend/app/api/v1/alerts.py                 62      5    92%
+backend/app/api/v1/auth.py                   68     13    81%
+backend/app/api/v1/clinicians.py             47      3    94%
+backend/app/api/v1/dashboard.py              22      0   100%
+backend/app/api/v1/ingest.py                 34      2    94%
+backend/app/api/v1/patients.py              134     25    81%
+backend/app/core/__init__.py                  0      0   100%
+backend/app/core/config.py                   33      0   100%
+backend/app/core/security.py                 42      2    95%
+backend/app/db/__init__.py                    0      0   100%
+backend/app/db/seed.py                       39      1    97%
+backend/app/db/session.py                    49      4    92%
+backend/app/main.py                          81     10    88%
+backend/app/ml_runtime/__init__.py            0      0   100%
+backend/app/ml_runtime/model_service.py      90     16    82%
+backend/app/models/__init__.py              234      0   100%
+backend/app/schemas/__init__.py             268      0   100%
+backend/app/services/__init__.py              0      0   100%
+backend/app/services/alerts.py              123      2    98%
+backend/app/services/audit.py                 5      0   100%
+backend/app/services/ingestion.py           141      5    96%
+backend/app/services/monitor.py              42     16    62%
+backend/app/services/patients.py             79      4    95%
+backend/app/services/thresholds.py           42      4    90%
+shared/smartvitals_core/__init__.py           1      0   100%
+shared/smartvitals_core/alerting.py          45      0   100%
+shared/smartvitals_core/features.py          67      1    99%
+shared/smartvitals_core/generator.py        297     23    92%
+shared/smartvitals_core/quality.py           86      0   100%
+shared/smartvitals_core/risk.py              26      0   100%
+shared/smartvitals_core/rules.py             77     19    75%
+shared/smartvitals_core/vitals.py            53      2    96%
+simulator/gateway/__init__.py                 0      0   100%
+simulator/gateway/edge_gateway.py           141     26    82%
+simulator/run_simulator.py                  179    179     0%
+simulator/scenarios/__init__.py               0      0   100%
+simulator/scenarios/scenarios.py              2      0   100%
+simulator/sensors/__init__.py                 0      0   100%
+simulator/sensors/wearable.py                30      0   100%
+-------------------------------------------------------------
+TOTAL                                      2737    368    87%
+72 passed, 7 warnings in 90.08s (0:01:30)

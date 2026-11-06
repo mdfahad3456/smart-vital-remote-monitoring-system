@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+# Secrets
+.env
+*.key
+# Regenerable data
+ml/data/raw/*
+ml/data/processed/*
+!ml/data/**/.gitkeep
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+.run/
+*.sqlite3
+docs/report/~$*

@@ -1,0 +1,73 @@
+erDiagram
+  USERS ||--o| CLINICIANS : "is (role CLINICIAN)"
+  USERS }o--o| PATIENTS : "portal login (role PATIENT)"
+  CLINICIANS ||--o{ PATIENTS : "assigned"
+  PATIENTS ||--o{ PATIENT_CONDITIONS : has
+  CONDITIONS ||--o{ PATIENT_CONDITIONS : codes
+  PATIENTS ||--|| MONITORING_CONFIGS : has
+  PATIENTS ||--o{ PATIENT_THRESHOLDS : has
+  PATIENTS ||--o{ DEVICES : wears
+  PATIENTS ||--|| PATIENT_ALERT_STATE : tracks
+  DEVICES ||--o{ SENSOR_READINGS : produces
+  PATIENTS ||--o{ SENSOR_READINGS : "belongs to"
+  SENSOR_READINGS ||--o| ML_PREDICTIONS : "classified by"
+  MODEL_VERSIONS ||--o{ ML_PREDICTIONS : made
+  PATIENTS ||--o{ ALERTS : raises
+  CLINICIANS ||--o{ ALERTS : notified
+  ALERTS ||--o{ ALERT_EVENTS : history
+  USERS ||--o{ AUDIT_LOGS : performs
+  USERS { uuid id PK
+    string username UK
+    string password_hash "Argon2id"
+    string role "ADMIN|CLINICIAN|PATIENT"
+    int failed_login_count
+    timestamptz locked_until
+    uuid patient_id FK "nullable, unique" }
+  PATIENTS { uuid id PK
+    string mrn UK "SV-0001"
+    string synthetic_name
+    int age "18-120"
+    string risk_category "LOW|MEDIUM|HIGH"
+    int risk_score
+    uuid assigned_clinician_id FK
+    float baseline_x "per vital"
+    bool is_synthetic }
+  SENSOR_READINGS { bigint id PK
+    uuid patient_id FK
+    uuid device_id FK
+    bigint sequence_no "UK with device_id"
+    timestamptz measured_at "indexed with patient"
+    timestamptz received_at
+    float vitals "6 columns"
+    string quality_status
+    json quality_detail }
+  ML_PREDICTIONS { bigint id PK
+    bigint reading_id FK,UK
+    string predicted_class
+    string ml_class
+    string threshold_class
+    string source "ML|THRESHOLD|HARD_LIMIT|FALLBACK_RULES"
+    json probabilities
+    json explanation
+    float anomaly_score
+    bool is_fallback }
+  ALERTS { uuid id PK
+    uuid patient_id FK
+    uuid clinician_id FK
+    string alert_type "CLINICAL|TECHNICAL"
+    string severity
+    string status "OPEN|ACKNOWLEDGED|RESOLVED"
+    json vitals_snapshot
+    int occurrence_count
+    bool is_delayed_data }
+  PATIENT_THRESHOLDS { int id PK
+    uuid patient_id FK
+    string vital "UK with patient"
+    float warning_low_high
+    float critical_low_high
+    uuid set_by_user_id FK }
+  AUDIT_LOGS { bigint id PK
+    uuid user_id FK
+    string action
+    string outcome "SUCCESS|DENIED|ERROR"
+    timestamptz created_at }

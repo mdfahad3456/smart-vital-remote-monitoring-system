@@ -1,0 +1,103 @@
+{
+  "run_at": "2026-11-06T09:38:48.837359+00:00",
+  "passed": 8,
+  "total": 8,
+  "checks": [
+    {
+      "check": "Gradual infection -> WARNING [SV-0001]",
+      "result": "PASS",
+      "observed": {
+        "warning_readings": 47,
+        "clinical_alerts": []
+      }
+    },
+    {
+      "check": "Acute respiratory deterioration -> CRITICAL alert [SV-0002]",
+      "result": "PASS",
+      "observed": {
+        "critical_alerts": 1,
+        "message": "CRITICAL alert (threshold classification CRITICAL) \u2014 model WARNING (P(critical)=0.03) \u2014 SpO2 90% (critical threshold); Diastolic BP 76 mmHg (model driver); Temperature 36.6 \u00b0C (model driver); Systolic BP 156 mmHg (model driver)",
+        "occurrences": 57
+      }
+    },
+    {
+      "check": "SpO2 probe slip artefact -> flagged, no clinical alert [SV-0003]",
+      "result": "PASS",
+      "observed": {
+        "suspect_readings": [
+          [
+            60.0,
+            "SUSPECT_ARTEFACT",
+            null
+          ]
+        ],
+        "clinical_alerts": 0
+      }
+    },
+    {
+      "check": "Sensor dropout -> MISSING, technical alert [SV-0004]",
+      "result": "PASS",
+      "observed": {
+        "missing_readings": 8,
+        "technical_alert": [
+          [
+            "RESOLVED",
+            "Auto-resolved: valid sensor data resumed"
+          ]
+        ],
+        "clinical_alerts": 0
+      }
+    },
+    {
+      "check": "Network outage -> edge buffering, LATE replay [all gateways]",
+      "result": "PASS",
+      "observed": {
+        "readings_still_buffered_after_recovery": 0,
+        "late_readings_replayed": 30,
+        "edge_local_alerts_during_outage": 8,
+        "no_contact_technical_alerts_raised": 11,
+        "acked_total": 1104
+      }
+    },
+    {
+      "check": "Gateway retransmission -> duplicates ignored [SV-0005]",
+      "result": "PASS",
+      "observed": {
+        "simulator_result": "retransmitted last readings -> {\"stored\": 0, \"duplicates\": 5}"
+      }
+    },
+    {
+      "check": "Device switched off -> DISCONNECTED technical alert [SV-0006]",
+      "result": "PASS",
+      "observed": {
+        "disconnected_alert": [
+          [
+            "RESOLVED",
+            "Sensor disconnected: no readings or heartbeat from DEV-0006 for 39s (timeout 30s). Patient",
+            "Auto-resolved: device reconnected"
+          ]
+        ],
+        "clinical_alerts": 0
+      }
+    },
+    {
+      "check": "Hypertensive crisis (hypertension patient) [SV-0007]",
+      "result": "PASS",
+      "observed": {
+        "recent_classes": {
+          "null": 1,
+          "NORMAL": 17,
+          "WARNING": 14,
+          "CRITICAL": 28
+        },
+        "clinical_alerts": [
+          [
+            "CRITICAL",
+            "OPEN",
+            27
+          ]
+        ]
+      }
+    }
+  ]
+}

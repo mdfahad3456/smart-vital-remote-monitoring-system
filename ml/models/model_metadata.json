@@ -1,0 +1,99 @@
+{
+  "version": "histgradientboosting-cd1737",
+  "algorithm": "HistGradientBoosting",
+  "params": {
+    "learning_rate": 0.15,
+    "max_leaf_nodes": 31
+  },
+  "critical_threshold": 0.73,
+  "feature_names": [
+    "heart_rate",
+    "heart_rate_delta",
+    "heart_rate_mean5",
+    "heart_rate_slope10",
+    "heart_rate_std10",
+    "spo2",
+    "spo2_delta",
+    "spo2_mean5",
+    "spo2_slope10",
+    "spo2_std10",
+    "systolic_bp",
+    "systolic_bp_delta",
+    "systolic_bp_mean5",
+    "systolic_bp_slope10",
+    "diastolic_bp",
+    "diastolic_bp_delta",
+    "diastolic_bp_mean5",
+    "diastolic_bp_slope10",
+    "temperature_c",
+    "temperature_c_delta",
+    "temperature_c_mean5",
+    "temperature_c_slope10",
+    "glucose_mg_dl",
+    "glucose_mg_dl_delta",
+    "glucose_mg_dl_mean5",
+    "glucose_mg_dl_slope10",
+    "age",
+    "n_conditions",
+    "has_htn",
+    "has_diabetes",
+    "has_af",
+    "risk_score",
+    "glucose_monitored"
+  ],
+  "trained_at": "2026-11-06T09:10:14.258498+00:00",
+  "sklearn_version": "1.9.1",
+  "dataset": {
+    "synthetic": true,
+    "patients": 80,
+    "steps_per_patient": 2880,
+    "seed": 42,
+    "sha256_16": "cd173739cf9e7bb6"
+  },
+  "test_metrics": {
+    "accuracy": 0.9808,
+    "macro_precision": 0.9299,
+    "macro_recall": 0.9434,
+    "macro_f1": 0.9363,
+    "weighted_f1": 0.981,
+    "per_class": {
+      "NORMAL": {
+        "precision": 0.9953,
+        "recall": 0.9898,
+        "f1": 0.9925,
+        "support": 28895
+      },
+      "WARNING": {
+        "precision": 0.858,
+        "recall": 0.9145,
+        "f1": 0.8854,
+        "support": 2690
+      },
+      "CRITICAL": {
+        "precision": 0.9363,
+        "recall": 0.9258,
+        "f1": 0.931,
+        "support": 1509
+      }
+    },
+    "confusion_matrix": [
+      [
+        28600,
+        295,
+        0
+      ],
+      [
+        135,
+        2460,
+        95
+      ],
+      [
+        0,
+        112,
+        1397
+      ]
+    ]
+  },
+  "model_size_kb_uncompressed": 1072.8,
+  "median_latency_ms": 1.898
+}

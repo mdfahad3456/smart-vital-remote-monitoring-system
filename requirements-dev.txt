@@ -1,0 +1,11 @@
+# Everything needed to run all components, train the model and run the tests locally.
+-r backend/requirements.txt
+-r dashboard/requirements.txt
+-r simulator/requirements.txt
+matplotlib==3.11.2
+pyarrow==26.0.1
+pytest==9.1.1
+pytest-cov==7.1.0
+httpx2==2.13.1   # used by FastAPI/Starlette TestClient in this version
+playwright==1.63.0  # optional: scripts/capture_screenshots.py
+-e shared

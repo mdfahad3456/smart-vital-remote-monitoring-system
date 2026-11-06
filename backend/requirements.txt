@@ -1,0 +1,16 @@
+# Backend API (pinned to the versions the system was built and tested with)
+fastapi==0.162.0
+uvicorn==0.54.0
+SQLAlchemy==2.1.8
+psycopg[binary]==3.3.8
+pydantic==2.13.5
+pydantic-settings==2.16.2
+PyJWT==2.15.0
+argon2-cffi==25.1.0
+python-multipart==0.0.32
+# ML runtime (must match the training environment so the saved model loads identically)
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+scipy==1.18.1
+joblib==1.6.0

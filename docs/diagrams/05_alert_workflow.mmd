@@ -1,0 +1,29 @@
+flowchart TD
+  R["Reading stored with quality status"] --> QS{"Quality?"}
+  QS -- "INVALID / ARTEFACT / MISSING" --> CU["consecutive_unusable += 1"]
+  CU --> T5{"≥ 5 in a row?"}
+  T5 -- yes --> TA["TECHNICAL alert (DATA_QUALITY)<br/>never clinical"]
+  QS -- "MISSING" --> HLM{"Present vitals beyond<br/>hard safety limit?"}
+  HLM -- no --> NC["Not classified, no clinical alert"]
+  HLM -- yes --> FC
+  QS -- "VALID / LATE" --> RS["reset unusable counter<br/>auto-resolve DATA_QUALITY alert"] --> FC["Final class = max(ML, patient thresholds)<br/>hard limit → CRITICAL"]
+  FC --> CL{"Class"}
+  CL -- NORMAL --> RC["reset counters"]
+  CL -- "WARNING" --> W{"persistence met?"}
+  CL -- "CRITICAL" --> C{"persistence met<br/>OR hard limit?"}
+  C -- no --> W
+  C -- yes --> OC{"Open clinical alert?"}
+  OC -- none --> NEWC["CREATE CRITICAL<br/>patient · vitals · time · clinician"]
+  OC -- WARNING --> ESC["ESCALATE to CRITICAL<br/>status back to OPEN"]
+  OC -- CRITICAL --> UP["UPDATE: count, latest vitals"]
+  W -- yes --> OW{"Open alert?"}
+  W -- no --> NONE["no action"]
+  OW -- yes --> UP
+  OW -- no --> CD{"Within cooldown<br/>after resolution?"}
+  CD -- yes --> SUP["SUPPRESSED (warnings only)"]
+  CD -- no --> NEWW["CREATE WARNING"]
+  NEWC --> DASH["Dashboard banner + alerts list (≤ 5 s refresh)"]
+  ESC --> DASH
+  NEWW --> DASH
+  DASH --> ACT["Clinician acknowledges → resolves with note<br/>(audit-logged; starts cooldown)"]
+  MON["Monitor: no data/heartbeat > timeout"] --> TD["Device OFFLINE → TECHNICAL alert (DISCONNECTED)<br/>auto-resolved on reconnect"]

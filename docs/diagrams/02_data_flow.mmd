@@ -1,0 +1,32 @@
+sequenceDiagram
+  autonumber
+  participant S as Wearable (sim)
+  participant G as Edge gateway
+  participant I as Ingestion API
+  participant Q as Data quality
+  participant M as ML + thresholds
+  participant A as Alert service
+  participant D as PostgreSQL
+  participant C as Dashboard
+  S->>G: reading (patient MRN, device serial, seq, device time, vitals)
+  G->>G: local quality pre-check, hard-limit flag, write to SQLite buffer
+  alt uplink down
+    G->>G: keep buffering, raise LOCAL alert if hard limit breached
+  end
+  G->>I: POST /ingest/readings (X-Device-Serial + X-Device-Key)
+  I->>D: duplicate? (device, seq) → skip
+  I->>Q: assess vs patient history (last 25 readings)
+  Q->>D: store reading + quality status
+  alt VALID or LATE
+    Q->>M: features (last 10 valid + current) → model, explanation, anomaly score
+    M->>M: max(ML class, threshold class), hard limit → CRITICAL
+    M->>D: store prediction (class, probabilities, source, drivers)
+    M->>A: apply alert policy
+    A->>D: CREATE / UPDATE / ESCALATE / SUPPRESS
+  else MISSING
+    Q->>M: hard-limit check on present vitals only
+  else INVALID / ARTEFACT (≥5 in a row)
+    Q->>A: TECHNICAL alert (never clinical)
+  end
+  I-->>G: 200 ACK (per-reading result) → delete from buffer
+  C->>I: poll every 5 s with JWT → scoped summary, patients, alerts, trends

@@ -1,0 +1,91 @@
+{
+  "test_patients": 12,
+  "patient_days": 24.0,
+  "resolve_after_normal_steps": 30,
+  "policies": {
+    "rules_only_p2": {
+      "critical_episodes": 20,
+      "critical_episodes_detected": 10,
+      "critical_episode_detection_rate": 0.5,
+      "critical_alert_already_open_at_onset": 2,
+      "median_detection_delay_min": 5.0,
+      "p90_detection_delay_min": 22.299999999999997,
+      "warning_or_worse_episodes": 49,
+      "warning_or_worse_episode_detection_rate": 0.6122,
+      "alerts_raised": 39,
+      "false_alerts": 0,
+      "false_alerts_per_patient_day": 0.0,
+      "alerts_on_faulty_readings": 0
+    },
+    "thresholds_and_hard_limits_only_p2": {
+      "critical_episodes": 20,
+      "critical_episodes_detected": 20,
+      "critical_episode_detection_rate": 1.0,
+      "critical_alert_already_open_at_onset": 8,
+      "median_detection_delay_min": 0.5,
+      "p90_detection_delay_min": 11.300000000000004,
+      "warning_or_worse_episodes": 49,
+      "warning_or_worse_episode_detection_rate": 0.9184,
+      "alerts_raised": 85,
+      "false_alerts": 20,
+      "false_alerts_per_patient_day": 0.833,
+      "alerts_on_faulty_readings": 0
+    },
+    "ml_only_p2": {
+      "critical_episodes": 20,
+      "critical_episodes_detected": 20,
+      "critical_episode_detection_rate": 1.0,
+      "critical_alert_already_open_at_onset": 3,
+      "median_detection_delay_min": 2.5,
+      "p90_detection_delay_min": 7.400000000000006,
+      "warning_or_worse_episodes": 49,
+      "warning_or_worse_episode_detection_rate": 1.0,
+      "alerts_raised": 69,
+      "false_alerts": 0,
+      "false_alerts_per_patient_day": 0.0,
+      "alerts_on_faulty_readings": 0
+    },
+    "deployed_p1": {
+      "critical_episodes": 20,
+      "critical_episodes_detected": 20,
+      "critical_episode_detection_rate": 1.0,
+      "critical_alert_already_open_at_onset": 13,
+      "median_detection_delay_min": 0.0,
+      "p90_detection_delay_min": 2.200000000000003,
+      "warning_or_worse_episodes": 49,
+      "warning_or_worse_episode_detection_rate": 1.0,
+      "alerts_raised": 124,
+      "false_alerts": 52,
+      "false_alerts_per_patient_day": 2.167,
+      "alerts_on_faulty_readings": 0
+    },
+    "deployed_p2": {
+      "critical_episodes": 20,
+      "critical_episodes_detected": 20,
+      "critical_episode_detection_rate": 1.0,
+      "critical_alert_already_open_at_onset": 8,
+      "median_detection_delay_min": 0.5,
+      "p90_detection_delay_min": 7.0,
+      "warning_or_worse_episodes": 49,
+      "warning_or_worse_episode_detection_rate": 1.0,
+      "alerts_raised": 90,
+      "false_alerts": 20,
+      "false_alerts_per_patient_day": 0.833,
+      "alerts_on_faulty_readings": 0
+    },
+    "deployed_p3": {
+      "critical_episodes": 20,
+      "critical_episodes_detected": 20,
+      "critical_episode_detection_rate": 1.0,
+      "critical_alert_already_open_at_onset": 7,
+      "median_detection_delay_min": 2.0,
+      "p90_detection_delay_min": 8.0,
+      "warning_or_worse_episodes": 49,
+      "warning_or_worse_episode_detection_rate": 0.9796,
+      "alerts_raised": 81,
+      "false_alerts": 14,
+      "false_alerts_per_patient_day": 0.583,
+      "alerts_on_faulty_readings": 0
+    }
+  }
+}

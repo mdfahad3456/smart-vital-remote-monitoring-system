@@ -1,0 +1,11 @@
+flowchart TD
+  G["Synthetic cohort generator (seed 42)<br/>80 patients × 2,880 one-minute readings = 230,400<br/>latent episodes → labels · confounders · injected faults"] --> QL["Data-quality layer (same code as backend)<br/>drop MISSING / INVALID / ARTEFACT rows"]
+  QL --> FE["Feature engineering (33 features)<br/>value · delta from baseline · mean5 · slope10 · std10 · patient context"]
+  FE --> SP["Split BY PATIENT (GroupShuffleSplit)<br/>train 56 · validation 12 · test 12 patients"]
+  SP --> TR["Train candidates on train set<br/>Logistic Regression · Decision Tree · Random Forest · HistGradientBoosting<br/>(+ adapted-NEWS2 rules baseline, + Isolation Forest unsupervised)"]
+  TR --> TU["Tune hyper-parameters and CRITICAL threshold on VALIDATION<br/>target Critical recall ≥ 0.95"]
+  TU --> SEL["Select on validation macro-F1 (pre-set criteria)<br/>→ HistGradientBoosting"]
+  SEL --> EV["Evaluate ONCE on unseen TEST patients<br/>accuracy · precision · recall · F1 · confusion matrix · PR curves<br/>5-fold GroupKFold CV · subgroups · robustness cohort · latency"]
+  EV --> AE["Alert-level replay of test patients<br/>episode detection · delay · false alerts / patient-day"]
+  EV --> SV["Save bundle (joblib) + metadata JSON<br/>features · threshold · version · metrics"]
+  SV --> BE["Backend ModelService loads at start-up<br/>feature-contract check · rule fallback if unavailable"]

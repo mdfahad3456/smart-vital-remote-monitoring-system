@@ -1,0 +1,31 @@
+2026-11-06 09:31:04,502 INFO smartvitals.simulator: Simulating 12 patients, scenario=demo, control API on :8100
+2026-11-06 09:31:24,510 INFO smartvitals.simulator: [SV-0001] WARNING infection episode (ramp 69 readings)
+2026-11-06 09:31:49,521 INFO smartvitals.simulator: [SV-0002] CRITICAL respiratory episode (ramp 6 readings)
+2026-11-06 09:32:10,083 INFO smartvitals.gateway: [DEV-0002] cloud raised alert: CRITICAL (CREATE)
+2026-11-06 09:32:14,545 INFO smartvitals.simulator: [SV-0003] fault artefact on spo2
+2026-11-06 09:32:29,558 INFO smartvitals.simulator: [SV-0004] fault dropout on all
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0001] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0002] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0003] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0004] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0005] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0006] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0007] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0008] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0009] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0010] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0011] network outage 40s
+2026-11-06 09:32:54,571 INFO smartvitals.simulator: [SV-0012] network outage 40s
+2026-11-06 09:32:59,485 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 116.0, 'spo2': 83.0, 'systolic_bp': 161.0, 'diastolic_bp': 85.0, 'temperature_c': 37.0, 'glucose_mg_dl': None}
+2026-11-06 09:33:04,485 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 126.0, 'spo2': 81.0, 'systolic_bp': 155.0, 'diastolic_bp': 78.0, 'temperature_c': 37.1, 'glucose_mg_dl': None}
+2026-11-06 09:33:09,485 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 118.0, 'spo2': 82.0, 'systolic_bp': 163.0, 'diastolic_bp': 83.0, 'temperature_c': 37.0, 'glucose_mg_dl': None}
+2026-11-06 09:33:14,486 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 123.0, 'spo2': 83.0, 'systolic_bp': 168.0, 'diastolic_bp': 79.0, 'temperature_c': 37.0, 'glucose_mg_dl': None}
+2026-11-06 09:33:19,486 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 124.0, 'spo2': 82.0, 'systolic_bp': 169.0, 'diastolic_bp': 79.0, 'temperature_c': 36.9, 'glucose_mg_dl': None}
+2026-11-06 09:33:24,486 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 124.0, 'spo2': 83.0, 'systolic_bp': 170.0, 'diastolic_bp': 79.0, 'temperature_c': 37.1, 'glucose_mg_dl': None}
+2026-11-06 09:33:29,486 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 130.0, 'spo2': 82.0, 'systolic_bp': 155.0, 'diastolic_bp': 80.0, 'temperature_c': 37.0, 'glucose_mg_dl': None}
+2026-11-06 09:33:34,486 WARNING smartvitals.gateway: [DEV-0002] LOCAL ALERT (offline): hard safety limit breached {'heart_rate': 118.0, 'spo2': 82.0, 'systolic_bp': 165.0, 'diastolic_bp': 86.0, 'temperature_c': 37.1, 'glucose_mg_dl': None}
+2026-11-06 09:33:34,603 INFO smartvitals.simulator: [SV-0005] retransmitted last readings -> {"stored": 0, "duplicates": 5}
+2026-11-06 09:33:49,610 INFO smartvitals.simulator: [SV-0006] device disconnected for 60s
+2026-11-06 09:34:04,616 INFO smartvitals.simulator: [SV-0007] CRITICAL hypertensive episode (ramp 48 readings)
+2026-11-06 09:36:35,141 INFO smartvitals.gateway: [DEV-0007] cloud raised alert: CRITICAL (CREATE)
+2026-11-06 09:38:55,186 INFO smartvitals.simulator: Final gateway statistics: {"SV-0001": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 95}, "buffered": 0}, "SV-0002": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 8, "edge_flags": {"VALID": 94, "MISSING": 1}, "buffered": 0}, "SV-0003": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 94, "SUSPECT_ARTEFACT": 1}, "buffered": 0}, "SV-0004": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 87, "MISSING": 8}, "buffered": 0}, "SV-0005": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 94, "MISSING": 1}, "buffered": 0}, "SV-0006": {"sent": 83, "acked": 83, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 82, "MISSING": 1}, "buffered": 0}, "SV-0007": {"sent": 95, "acked": 94, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 94, "MISSING": 1}, "buffered": 1}, "SV-0008": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 93, "MISSING": 2}, "buffered": 0}, "SV-0009": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 76, "MISSING": 1, "SUSPECT_ARTEFACT": 18}, "buffered": 0}, "SV-0010": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 95}, "buffered": 0}, "SV-0011": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 92, "MISSING": 2, "SUSPECT_ARTEFACT": 1}, "buffered": 0}, "SV-0012": {"sent": 95, "acked": 95, "duplicates_acked": 0, "send_failures": 0, "local_alerts": 0, "edge_flags": {"VALID": 94, "MISSING": 1}, "buffered": 0}}

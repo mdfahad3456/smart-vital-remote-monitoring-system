@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph EDGE["EDGE TIER — simulated patient home (simulator container)"]
+    direction TB
+    W["Wearable sensor simulators<br/>HR · SpO2 · BP · Temp · Glucose (diabetic only)<br/><i>shared synthetic generator</i>"]
+    GW["Edge gateway<br/>• local data-quality pre-check<br/>• hard-limit check works OFFLINE + local alert<br/>• store-and-forward buffer (SQLite)<br/>• heartbeat · config poll"]
+    W --> GW
+  end
+  subgraph CLOUD["CLOUD TIER — Docker Compose"]
+    direction TB
+    subgraph API["FastAPI backend (modular monolith, REST /api/v1)"]
+      ING["Ingestion<br/>idempotent (device, seq)"]
+      Q["Data-quality service<br/>VALID · LATE · MISSING · INVALID · ARTEFACT"]
+      ML["ML runtime<br/>HistGradientBoosting classifier<br/>+ Isolation Forest + occlusion explanations<br/>rule fallback on failure"]
+      THR["Patient thresholds<br/>+ hard safety limits"]
+      AL["Alert service<br/>persistence · de-dup · escalation · cooldown<br/>clinical vs technical"]
+      MON["Connection monitor<br/>(background task)"]
+      AUTH["Auth & RBAC<br/>JWT · Argon2id · object-level access"]
+      AUD["Audit log"]
+      ING --> Q --> ML --> AL
+      Q --> THR --> AL
+    end
+    DB[("PostgreSQL 16<br/>15 tables")]
+    API <--> DB
+  end
+  DASH["Streamlit dashboard<br/>clinician · admin · patient portal<br/>Plotly trends · live refresh"]
+  GW -- "HTTPS + per-device HMAC key<br/>batched JSON" --> ING
+  DASH -- "HTTPS + JWT bearer" --> AUTH
+  DASH -. "demo-only control API :8100" .-> GW
+  classDef edge fill:#eef6ee,stroke:#1b7f3b
+  classDef cloud fill:#eef3fa,stroke:#2f5d8a
+  class W,GW edge

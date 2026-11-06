@@ -1,0 +1,3 @@
+# Backend (FastAPI)
+`app/main.py` (start-up, health, error handlers) · `core/` (settings, JWT, Argon2id, device keys) · `db/` (session, UTC type, synthetic seed) · `models/` (15 SQLAlchemy tables) · `schemas/` (Pydantic) · `api/deps.py` (auth, RBAC, object-level access) · `api/v1/` (auth, patients, ingest, alerts, dashboard, clinicians, admin) · `services/` (ingestion pipeline, alerts, thresholds, patients, audit, connection monitor) · `ml_runtime/model_service.py` (model loading, prediction, explanations, anomaly score, fallback).
+Run: `cd backend && uvicorn app.main:app --port 8000` (see the root README).
