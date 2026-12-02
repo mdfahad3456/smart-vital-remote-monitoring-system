@@ -16,15 +16,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from components import api  # noqa: E402
 from components.ui import DISCLAIMER, setup_page  # noqa: E402
 
-st.set_page_config(page_title="Smart Vitals", page_icon="🩺", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="Smart Vitals", layout="wide", initial_sidebar_state="expanded")
 setup_page()
 
 
 def login_view() -> None:
     left, mid, right = st.columns([1, 1.25, 1])
     with mid:
-        st.markdown("## 🩺 Smart Vitals")
-        st.markdown("**Remote Patient Monitoring — MedLink Community Health Trust (prototype)**")
+        st.markdown("## Smart Vitals")
+        st.markdown("**Remote Patient Monitoring for MedLink Community Health Trust (prototype)**")
         st.info(DISCLAIMER)
         h = api.health()
         if h is None:
@@ -55,14 +55,14 @@ def login_view() -> None:
 def sidebar() -> None:
     me = st.session_state.get("me") or {}
     with st.sidebar:
-        st.markdown("### 🩺 Smart Vitals")
+        st.markdown("### Smart Vitals")
         st.markdown(f"Signed in as **{me.get('full_name') or st.session_state.get('username')}**  \nRole: `{st.session_state.get('role')}`")
         if st.button("Sign out", use_container_width=True):
             st.session_state.clear()
             st.rerun()
         h = api.health()
         if h:
-            st.caption(f"API {h['status']} · model `{h.get('model_version') or 'none'}`" + (" · FALLBACK MODE" if h.get("fallback_mode") else ""))
+            st.caption(f"API {h['status']}, model `{h.get('model_version') or 'none'}`" + (", FALLBACK MODE" if h.get("fallback_mode") else ""))
         st.caption(DISCLAIMER)
 
 
@@ -74,18 +74,18 @@ sidebar()
 role = st.session_state["role"]
 V = Path(__file__).resolve().parent / "views"
 if role == "PATIENT":
-    pages = [st.Page(V / "my_health.py", title="My readings", icon="💙", default=True)]
+    pages = [st.Page(V / "my_health.py", title="My readings", default=True)]
 else:
     pages = {
         "Monitoring": [
-            st.Page(V / "overview.py", title="Overview", icon="📊", default=True),
-            st.Page(V / "patients.py", title="Patients", icon="🧑‍⚕️"),
-            st.Page(V / "patient_detail.py", title="Patient detail", icon="📈"),
-            st.Page(V / "alerts.py", title="Alerts", icon="🚨"),
+            st.Page(V / "overview.py", title="Overview", default=True),
+            st.Page(V / "patients.py", title="Patients"),
+            st.Page(V / "patient_detail.py", title="Patient detail"),
+            st.Page(V / "alerts.py", title="Alerts"),
         ],
-        "Settings": [st.Page(V / "configuration.py", title="Configuration", icon="⚙️")],
+        "Settings": [st.Page(V / "configuration.py", title="Configuration")],
     }
     if role == "ADMIN":
-        pages["Settings"].append(st.Page(V / "admin.py", title="Administration", icon="🛡️"))
-    pages["Demo"] = [st.Page(V / "demo_control.py", title="Simulator control", icon="🎛️")]
+        pages["Settings"].append(st.Page(V / "admin.py", title="Administration"))
+    pages["Demo"] = [st.Page(V / "demo_control.py", title="Simulator control")]
 st.navigation(pages).run()

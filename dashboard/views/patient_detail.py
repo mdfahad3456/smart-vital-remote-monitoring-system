@@ -19,7 +19,7 @@ if not patients:
     st.info("No accessible patients.")
     st.stop()
 ids = [p["id"] for p in patients]
-labels = {p["id"]: f"{p['mrn']} — {p['synthetic_name']} ({p['risk_category']})" for p in patients}
+labels = {p["id"]: f"{p['mrn']}: {p['synthetic_name']} ({p['risk_category']})" for p in patients}
 current = st.session_state.get("selected_patient")
 idx = ids.index(current) if current in ids else 0
 c1, c2 = st.columns([2, 1])
@@ -45,23 +45,23 @@ def detail() -> None:
     cls = lt.get("classification")
     active_crit = [a for a in alerts if a["status"] != "RESOLVED" and a["alert_type"] == "CLINICAL" and a["severity"] == "CRITICAL"]
     if active_crit:
-        st.markdown(f'<div class="sv-banner">🚨 ACTIVE CRITICAL ALERT — {esc(active_crit[0]["message"])}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="sv-banner">ACTIVE CRITICAL ALERT: {esc(active_crit[0]["message"])}</div>', unsafe_allow_html=True)
 
     h1, h2, h3 = st.columns([1.6, 1.2, 1.2])
     with h1:
-        st.markdown(f"### {esc(p['synthetic_name'])} <span class='sv-muted'>{esc(p['mrn'])} · {p['age']}y · {esc(p['sex'] or '')}</span>", unsafe_allow_html=True)
+        st.markdown(f"### {esc(p['synthetic_name'])} <span class='sv-muted'>{esc(p['mrn'])} | {p['age']}y | {esc(p['sex'] or '')}</span>", unsafe_allow_html=True)
         st.markdown(f"{risk_badge(p['risk_category'])} <span class='sv-muted'>score {p['risk_score']}</span> &nbsp; {''.join(chip(c) for c in p['condition_codes'])}", unsafe_allow_html=True)
         st.caption(p.get("history_notes") or "")
     with h2:
         clin = (p["assigned_clinician"] or {}).get("full_name", "Unassigned")
-        st.markdown(f"**Assigned clinician:** {clin}  \n**Monitoring:** {p['monitoring_status']} · every {p['interval_seconds']}s" + (" · glucose on" if p["glucose_enabled"] else ""))
-        st.markdown(f"**Device:** `{p['device_serial']}` — **{p['device_status']}** · battery {fmt_value(round(p['battery_pct']) if p['battery_pct'] is not None else None, '%')} · last seen {ago(p['device_last_seen_at'])}")
+        st.markdown(f"**Assigned clinician:** {clin}  \n**Monitoring:** {p['monitoring_status']} | every {p['interval_seconds']}s" + (" | glucose on" if p["glucose_enabled"] else ""))
+        st.markdown(f"**Device:** `{p['device_serial']}` is **{p['device_status']}** | battery {fmt_value(round(p['battery_pct']) if p['battery_pct'] is not None else None, '%')} | last seen {ago(p['device_last_seen_at'])}")
     with h3:
         st.markdown(f"**Current classification:** {class_badge(cls)}", unsafe_allow_html=True)
-        st.markdown(f"<span class='sv-muted'>Source: {(lt.get('source') or '—').replace('_', ' ').title()} · data: {QUALITY_TEXT.get(lt.get('quality_status'), 'no data')} · {fmt_time(lt.get('measured_at'), True)}</span>", unsafe_allow_html=True)
+        st.markdown(f"<span class='sv-muted'>Source: {(lt.get('source') or '-').replace('_', ' ').title()} | data: {QUALITY_TEXT.get(lt.get('quality_status'), 'no data')} | {fmt_time(lt.get('measured_at'), True)}</span>", unsafe_allow_html=True)
         probs = lt.get("probabilities") or {}
         if probs:
-            st.markdown(f"<span class='sv-muted'>Model probabilities — N {probs.get('NORMAL', 0):.2f} · W {probs.get('WARNING', 0):.2f} · C {probs.get('CRITICAL', 0):.2f}</span>", unsafe_allow_html=True)
+            st.markdown(f"<span class='sv-muted'>Model probabilities: N {probs.get('NORMAL', 0):.2f} | W {probs.get('WARNING', 0):.2f} | C {probs.get('CRITICAL', 0):.2f}</span>", unsafe_allow_html=True)
         if lt.get("anomaly_flag"):
             st.markdown("<span class='sv-chip'>Unusual pattern for this patient (anomaly detector)</span>", unsafe_allow_html=True)
 
@@ -75,7 +75,7 @@ def detail() -> None:
         b = base.get(key)
         col.markdown(
             f"<div class='sv-card'><div class='sv-vlabel'>{label}</div><div class='sv-vital' style='color:{colour}'>{fmt_value(val, unit)}</div>"
-            f"<div class='sv-muted'>baseline {fmt_value(round(b, 1) if b is not None else None, '')}{' · ' + breach.lower() + ' threshold' if breach else ''}</div></div>",
+            f"<div class='sv-muted'>baseline {fmt_value(round(b, 1) if b is not None else None, '')}{', ' + breach.lower() + ' threshold' if breach else ''}</div></div>",
             unsafe_allow_html=True,
         )
     expl = lt.get("explanation") or []
@@ -87,12 +87,12 @@ def detail() -> None:
                 lines.append(f"- Patient threshold breached: **{v.replace('_', ' ')}** ({lvl.lower()} band)")
             for e in expl:
                 trend = e["trend_per_step"]
-                lines.append(f"- Model driver: **{e['label']}** = {e['value']:g} (baseline {e['baseline'] if e['baseline'] is not None else '—'}; trend {trend:+.2f}/reading) — resetting it to baseline lowers P({cls.lower()}) by {e['contribution']:.2f}")
+                lines.append(f"- Model driver: **{e['label']}** = {e['value']:g} (baseline {e['baseline'] if e['baseline'] is not None else '-'}; trend {trend:+.2f}/reading). Resetting it to baseline lowers P({cls.lower()}) by {e['contribution']:.2f}")
             st.markdown("\n".join(lines) or "- Classified by the model from the combined pattern of readings.")
             st.caption("Decision support only: the clinician makes the clinical judgement. Model drivers are found by resetting each vital to the patient's own baseline and measuring how much the model's probability falls (occlusion explanation).")
 
     df = readings_frame(rows)
-    st.subheader(f"Trends — last {window}")
+    st.subheader(f"Trends (last {window})")
     if df.empty:
         st.info("No readings in this time range.")
     else:
@@ -100,8 +100,8 @@ def detail() -> None:
         q = df["quality_status"].value_counts().to_dict()
         c = df["classification"].value_counts().to_dict()
         st.caption(
-            f"{len(df)} readings · quality: " + ", ".join(f"{QUALITY_TEXT.get(k, k)} {v}" for k, v in q.items())
-            + " · classifications: " + ", ".join(f"{k} {v}" for k, v in c.items())
+            f"{len(df)} readings. Quality: " + ", ".join(f"{QUALITY_TEXT.get(k, k)} {v}" for k, v in q.items())
+            + ". Classifications: " + ", ".join(f"{k} {v}" for k, v in c.items())
             + ". Grey crosses = sensor problems (not classified); lines break across data gaps; dashed lines = this patient's thresholds."
         )
 

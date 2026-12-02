@@ -28,7 +28,7 @@ def view() -> None:
         show_error(exc)
         return
     lt = p["latest"] or {}
-    st.markdown(f"**{p['synthetic_name']}** · care team: {(p['assigned_clinician'] or {}).get('full_name', '—')} · device {p['device_status'].lower()} · last reading {ago(lt.get('measured_at'))}")
+    st.markdown(f"**{p['synthetic_name']}** | care team: {(p['assigned_clinician'] or {}).get('full_name', '-')} | device {p['device_status'].lower()} | last reading {ago(lt.get('measured_at'))}")
     vit = [v for v in VITALS if p["glucose_enabled"] or v[0] != "glucose_mg_dl"]
     for col, (k, label, unit, _) in zip(st.columns(len(vit)), vit):
         col.metric(label, fmt_value(lt.get(k), unit))

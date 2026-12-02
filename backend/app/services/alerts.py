@@ -53,10 +53,10 @@ def build_message(severity: str, reading: SensorReading, pred: Prediction) -> st
             if label.split(" ")[0] not in shown:
                 drivers.append(f"{label} (model driver)")
     if pred.ml_class and pred.probabilities:
-        parts.append(f"model {pred.ml_class} (P(critical)={pred.probabilities.get('CRITICAL', 0):.2f})" + (" [rule fallback]" if pred.is_fallback else ""))
+        parts.append(f"Model {pred.ml_class} (P(critical)={pred.probabilities.get('CRITICAL', 0):.2f})" + (" [rule fallback]" if pred.is_fallback else ""))
     if drivers:
         parts.append("; ".join(drivers[:4]))
-    return " — ".join(parts)
+    return ". ".join(parts)
 
 
 def _event(db: Session, alert: Alert, kind: str, actor: User | None = None, details: dict | None = None) -> None:
@@ -104,7 +104,7 @@ def apply_clinical(
             severity=decision.severity,
             status="OPEN",
             reason_code="HARD_LIMIT" if hard_limit else ("THRESHOLD" if pred.source == "THRESHOLD" else "ML"),
-            message=build_message(decision.severity, reading, pred) + (" — DELAYED DATA" if delayed else ""),
+            message=build_message(decision.severity, reading, pred) + (" (DELAYED DATA)" if delayed else ""),
             vitals_snapshot=_vitals_snapshot(reading),
             measured_at=reading.measured_at,
             is_delayed_data=delayed,
@@ -116,7 +116,7 @@ def apply_clinical(
         _event(db, alert, "CREATED", details={"reason": decision.reason, "reading_id": reading.id})
     elif decision.action == alerting.ESCALATE and current is not None:
         current.severity = "CRITICAL"
-        current.message = build_message("CRITICAL", reading, pred) + (" — DELAYED DATA" if delayed else "")
+        current.message = build_message("CRITICAL", reading, pred) + (" (DELAYED DATA)" if delayed else "")
         current.vitals_snapshot = _vitals_snapshot(reading)
         current.trigger_reading_id = reading.id
         current.measured_at = reading.measured_at
@@ -131,7 +131,7 @@ def apply_clinical(
             current.vitals_snapshot = _vitals_snapshot(reading)
             current.measured_at = reading.measured_at
             current.trigger_reading_id = reading.id
-            current.message = build_message(current.severity, reading, pred) + (" — DELAYED DATA" if delayed else "")
+            current.message = build_message(current.severity, reading, pred) + (" (DELAYED DATA)" if delayed else "")
     return decision.action
 
 

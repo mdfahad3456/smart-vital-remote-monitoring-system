@@ -43,7 +43,7 @@ def table() -> None:
                 "Data quality": QUALITY_TEXT.get(lt.get("quality_status"), "No data"),
                 "Device": p["device_status"],
                 "Last reading": ago(lt.get("measured_at")),
-                "Open alerts": ", ".join(f"{a['alert_type'][0]}:{a['severity']}" for a in p["open_alerts"]) or "—",
+                "Open alerts": ", ".join(f"{a['alert_type'][0]}:{a['severity']}" for a in p["open_alerts"]) or "-",
             }
         )
     df = pd.DataFrame(rows)

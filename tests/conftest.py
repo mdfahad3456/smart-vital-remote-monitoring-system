@@ -39,6 +39,13 @@ os.environ.update(
     SEED_ON_STARTUP="true",
     JWT_SECRET="test-secret-0123456789-abcdefghijklmnop",
     DEVICE_KEY_SECRET="test-device-secret",
+    # Pin the settings the tests rely on, so a local .env (e.g. created by start.sh) cannot change them.
+    LATE_TOLERANCE_SECONDS="120",
+    CONSECUTIVE_FAULTS_FOR_TECHNICAL_ALERT="5",
+    SEED_PATIENTS="12",
+    DEMO_ADMIN_PASSWORD="Admin#2026",
+    DEMO_CLINICIAN_PASSWORD="Clinician#2026",
+    DEMO_PATIENT_PASSWORD="Patient#2026",
 )
 
 from app.core.config import get_settings  # noqa: E402

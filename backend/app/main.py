@@ -62,7 +62,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Smart Vitals — Intelligent Patient Monitoring API",
+    title="Smart Vitals: Intelligent Patient Monitoring API",
     version="1.0.0",
     description=DISCLAIMER,
     lifespan=lifespan,

@@ -41,7 +41,7 @@ def _request(method: str, path: str, **kw):
         raise ApiError(0, f"API unreachable ({exc.__class__.__name__}). Is the backend running?") from None
     if r.status_code == 401:
         st.session_state.clear()
-        raise ApiError(401, "Session expired — please sign in again")
+        raise ApiError(401, "Session expired. Please sign in again.")
     if r.status_code >= 400:
         raise ApiError(r.status_code, _detail(r))
     return None if r.status_code == 204 else r.json()

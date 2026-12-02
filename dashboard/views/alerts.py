@@ -10,13 +10,12 @@ st.caption("Clinical alerts come from Warning/Critical classifications; technica
 
 def card(a: dict, actions: bool) -> None:
     kind = "tech" if a["alert_type"] == "TECHNICAL" else ("crit" if a["severity"] == "CRITICAL" else "warn")
-    icon = "⚙️" if kind == "tech" else ("🔴" if kind == "crit" else "🟠")
     vit = a.get("vitals_snapshot") or {}
-    vtxt = esc(" · ".join(f"{k.replace('_', ' ')} {v:g}" for k, v in vit.items()))
+    vtxt = esc(", ".join(f"{k.replace('_', ' ')} {v:g}" for k, v in vit.items()))
     st.markdown(
-        f'<div class="sv-card {kind}">{icon} <b>{esc(a["alert_type"])} {esc(a["severity"])}</b> — <b>{esc(a["patient_name"])}</b> ({esc(a["patient_mrn"])}) · '
-        f'<span class="sv-muted">status {esc(a["status"])} · clinician {esc(a["clinician_name"] or "unassigned")} · first {fmt_time(a["first_seen_at"], True)} · last {fmt_time(a["last_seen_at"])} · ×{a["occurrence_count"]}'
-        f'{" · DELAYED DATA" if a["is_delayed_data"] else ""}</span><br>{esc(a["message"])}'
+        f'<div class="sv-card {kind}"><b>{esc(a["alert_type"])} {esc(a["severity"])}</b>: <b>{esc(a["patient_name"])}</b> ({esc(a["patient_mrn"])}) | '
+        f'<span class="sv-muted">status {esc(a["status"])} | clinician {esc(a["clinician_name"] or "unassigned")} | first {fmt_time(a["first_seen_at"], True)} | last {fmt_time(a["last_seen_at"])} | occurrences {a["occurrence_count"]}'
+        f'{" | DELAYED DATA" if a["is_delayed_data"] else ""}</span><br>{esc(a["message"])}'
         + (f'<br><span class="sv-muted">Vitals at trigger ({fmt_time(a["measured_at"], True)}): {vtxt}</span>' if vtxt else "")
         + (f'<br><span class="sv-muted">Resolved by {esc(a["resolved_by_name"] or "system")} at {fmt_time(a["resolved_at"], True)}: {esc(a["resolution_note"])}</span>' if a["status"] == "RESOLVED" else "")
         + "</div>",
@@ -52,9 +51,9 @@ def active() -> None:
     warn = [a for a in alerts if a["alert_type"] == "CLINICAL" and a["severity"] == "WARNING"]
     tech = [a for a in alerts if a["alert_type"] == "TECHNICAL"]
     m = st.columns(3)
-    m[0].metric("🔴 Active critical", len(crit))
-    m[1].metric("🟠 Active warning", len(warn))
-    m[2].metric("⚙️ Active technical", len(tech))
+    m[0].metric("Active critical", len(crit))
+    m[1].metric("Active warning", len(warn))
+    m[2].metric("Active technical", len(tech))
     for title, group in (("Critical alerts", crit), ("Warning alerts", warn), ("Technical alerts (sensor / connection)", tech)):
         st.subheader(title)
         if not group:

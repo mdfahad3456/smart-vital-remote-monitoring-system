@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import streamlit as st
 
 UK = ZoneInfo("Europe/London")
-DISCLAIMER = "Educational prototype · SYNTHETIC data only · not a medical device · not clinically validated"
+DISCLAIMER = "Educational prototype using synthetic data only. Not a medical device and not clinically validated."
 
 CLASS_COLOURS = {"NORMAL": "#1b7f3b", "WARNING": "#b35c00", "CRITICAL": "#c0132b", None: "#5f6b7a"}
 RISK_COLOURS = {"LOW": "#1b7f3b", "MEDIUM": "#b35c00", "HIGH": "#c0132b"}
@@ -61,7 +61,7 @@ def setup_page() -> None:
 
 
 def badge(text: str | None, colour: str) -> str:
-    return f'<span class="sv-badge" style="background:{colour}">{esc(text or "—")}</span>'
+    return f'<span class="sv-badge" style="background:{colour}">{esc(text or "-")}</span>'
 
 
 def class_badge(cls: str | None) -> str:
@@ -87,7 +87,7 @@ def to_dt(value) -> datetime | None:
 def fmt_time(value, with_date: bool = False) -> str:
     dt = to_dt(value)
     if dt is None:
-        return "—"
+        return "-"
     local = dt.astimezone(UK)
     return local.strftime("%d %b %H:%M:%S" if with_date else "%H:%M:%S")
 
@@ -106,18 +106,18 @@ def ago(value) -> str:
 
 def fmt_value(v, unit: str) -> str:
     if v is None:
-        return "—"
-    return f"{v:g} {unit}"
+        return "-"
+    return f"{v:g} {unit}".rstrip()
 
 
 def bp(latest: dict | None) -> str:
     if not latest or latest.get("systolic_bp") is None or latest.get("diastolic_bp") is None:
-        return "—"
+        return "-"
     return f"{latest['systolic_bp']:g}/{latest['diastolic_bp']:g}"
 
 
 def footer() -> None:
-    st.markdown(f'<div class="sv-footer">Smart Vitals · {DISCLAIMER}. All patients are synthetic identities. Times shown in UK local time.</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="sv-footer">Smart Vitals. {DISCLAIMER} All patients are synthetic identities. Times shown in UK local time.</div>', unsafe_allow_html=True)
 
 
 def show_error(exc) -> None:

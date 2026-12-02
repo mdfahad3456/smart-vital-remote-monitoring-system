@@ -17,7 +17,7 @@ if not patients:
     st.info("No accessible patients.")
     st.stop()
 ids = [p["id"] for p in patients]
-labels = {p["id"]: f"{p['mrn']} — {p['synthetic_name']} ({', '.join(p['condition_codes'])})" for p in patients}
+labels = {p["id"]: f"{p['mrn']}: {p['synthetic_name']} ({', '.join(p['condition_codes'])})" for p in patients}
 cur = st.session_state.get("selected_patient")
 pid = st.selectbox("Patient", ids, index=ids.index(cur) if cur in ids else 0, format_func=lambda i: labels[i])
 st.session_state["selected_patient"] = pid
@@ -27,7 +27,7 @@ NAMES = {"HR": "Heart rate (bpm)", "SPO2": "SpO₂ (%)", "SBP": "Systolic BP (mm
 st.subheader("Alert thresholds")
 st.markdown(
     "A value **below the low** or **above the high** bound raises the classification to that level. "
-    "Order must be `critical low ≤ warning low ≤ warning high ≤ critical high`. Leave a cell empty for 'not used'. "
+    "Order must be `critical low <= warning low <= warning high <= critical high`. Leave a cell empty for 'not used'. "
     "Absolute hard safety limits (e.g. SpO₂ < 85 %) always apply and cannot be relaxed."
 )
 try:
@@ -85,7 +85,7 @@ with st.form(f"cfg_{pid}"):
     cooldown = c3.number_input("Warning cooldown (min)", 0, 1440, int(cfg["alert_cooldown_minutes"]), help="After a clinical alert is resolved, new WARNING alerts are suppressed for this long. Critical alerts are never suppressed.")
     hb = c4.number_input("Disconnection timeout (s)", 5, 86400, int(cfg["heartbeat_timeout_seconds"]), help="No readings or heartbeat for this long -> technical 'disconnected' alert.")
     status = c5.selectbox("Status", ["ACTIVE", "PAUSED"], index=0 if cfg["status"] == "ACTIVE" else 1)
-    st.caption(f"Glucose monitoring: {'enabled (diabetic patient)' if cfg['glucose_enabled'] else 'not monitored'} · last updated {cfg['updated_at']}")
+    st.caption(f"Glucose monitoring: {'enabled (diabetic patient)' if cfg['glucose_enabled'] else 'not monitored'}, last updated {cfg['updated_at']}")
     if st.form_submit_button("Save monitoring configuration", type="primary"):
         try:
             api.put(f"/patients/{pid}/monitoring-config", {"interval_seconds": int(interval), "persistence_count": int(persistence), "alert_cooldown_minutes": int(cooldown), "heartbeat_timeout_seconds": int(hb), "status": status})
