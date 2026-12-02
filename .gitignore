@@ -23,3 +23,5 @@ ml/data/processed/*
 .run/
 *.sqlite3
 docs/report/~$*
+*.egg-info/
+build/

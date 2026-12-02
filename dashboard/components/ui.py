@@ -2,6 +2,7 @@
 colour alone), for accessibility."""
 from __future__ import annotations
 
+import html
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -49,12 +50,18 @@ CSS = """
 """
 
 
+def esc(value) -> str:
+    """HTML-escape any text that came from the API before it goes into unsafe_allow_html markup.
+    Names, alert messages and clinician notes are user-supplied, so they must never be rendered as HTML."""
+    return html.escape("" if value is None else str(value), quote=True)
+
+
 def setup_page() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
 
 
 def badge(text: str | None, colour: str) -> str:
-    return f'<span class="sv-badge" style="background:{colour}">{text or "—"}</span>'
+    return f'<span class="sv-badge" style="background:{colour}">{esc(text or "—")}</span>'
 
 
 def class_badge(cls: str | None) -> str:
@@ -66,7 +73,7 @@ def risk_badge(risk: str) -> str:
 
 
 def chip(text: str) -> str:
-    return f'<span class="sv-chip">{text}</span>'
+    return f'<span class="sv-chip">{esc(text)}</span>'
 
 
 def to_dt(value) -> datetime | None:

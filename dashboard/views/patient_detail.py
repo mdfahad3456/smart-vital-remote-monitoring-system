@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 from components import api
 from components.charts import readings_frame, vitals_figure
-from components.ui import QUALITY_TEXT, VITALS, ago, chip, class_badge, fmt_time, fmt_value, footer, risk_badge, show_error
+from components.ui import QUALITY_TEXT, VITALS, ago, chip, class_badge, esc, fmt_time, fmt_value, footer, risk_badge, show_error
 
 st.title("Patient detail")
 
@@ -45,11 +45,11 @@ def detail() -> None:
     cls = lt.get("classification")
     active_crit = [a for a in alerts if a["status"] != "RESOLVED" and a["alert_type"] == "CLINICAL" and a["severity"] == "CRITICAL"]
     if active_crit:
-        st.markdown(f'<div class="sv-banner">🚨 ACTIVE CRITICAL ALERT — {active_crit[0]["message"]}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="sv-banner">🚨 ACTIVE CRITICAL ALERT — {esc(active_crit[0]["message"])}</div>', unsafe_allow_html=True)
 
     h1, h2, h3 = st.columns([1.6, 1.2, 1.2])
     with h1:
-        st.markdown(f"### {p['synthetic_name']} <span class='sv-muted'>{p['mrn']} · {p['age']}y · {p['sex'] or ''}</span>", unsafe_allow_html=True)
+        st.markdown(f"### {esc(p['synthetic_name'])} <span class='sv-muted'>{esc(p['mrn'])} · {p['age']}y · {esc(p['sex'] or '')}</span>", unsafe_allow_html=True)
         st.markdown(f"{risk_badge(p['risk_category'])} <span class='sv-muted'>score {p['risk_score']}</span> &nbsp; {''.join(chip(c) for c in p['condition_codes'])}", unsafe_allow_html=True)
         st.caption(p.get("history_notes") or "")
     with h2:

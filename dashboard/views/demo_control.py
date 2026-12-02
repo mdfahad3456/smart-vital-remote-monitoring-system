@@ -40,7 +40,7 @@ with c1:
 with c2:
     df = pd.DataFrame(
         [
-            {"MRN": p["mrn"], "Conditions": ", ".join(p["conditions"]), "Interval (s)": p["interval_seconds"], "Episode": p["episode"] or "—", "Edge buffer": p["buffered"], "Network down": p["network_down"], "Device off": p["disconnected"], "Acked": p["stats"]["acked"], "Duplicates": p["stats"]["duplicates_acked"], "Uplink failures": p["stats"]["send_failures"], "Local alerts": p["stats"]["local_alerts"], "Last event": p["last_event"]}
+            {"MRN": p["mrn"], "Conditions": ", ".join(p["conditions"]), "Interval (s)": p["interval_seconds"], "Episode": p["episode"] or "—", "Edge buffer": p["buffered"], "Network down": p["network_down"], "Device off": p["disconnected"], "Acked": p["stats"]["acked"], "Duplicates": p["stats"]["duplicates_acked"], "Uplink failures": p["stats"]["send_failures"], "Local alerts": p["stats"]["local_alerts"], "Rejected": p["stats"].get("rejected", 0), "Last event": p["last_event"]}
             for p in pts
         ]
     )

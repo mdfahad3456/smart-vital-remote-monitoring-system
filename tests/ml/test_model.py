@@ -67,3 +67,35 @@ def test_alert_level_evaluation():
     """TC-M06 | Deployed alert policy detects critical episodes without alerting on faulty data | Input: alert_evaluation.json (test patients) | Expected: >= 95% critical episodes detected, 0 alerts on faulty readings"""
     a = json.loads((ROOT / "ml" / "reports" / "alert_evaluation.json").read_text())["policies"]["deployed_p2"]
     assert a["critical_episode_detection_rate"] >= 0.95 and a["alerts_on_faulty_readings"] == 0
+
+
+def test_saved_model_live_on_fresh_patients():
+    """TC-M07 | Saved model re-evaluated live (not from recorded JSON) on brand-new synthetic patients | Input: 6 new patients (seed 777, never used in training), 1 day each, through the same quality layer and features | Expected: macro F1 >= 0.85, Critical recall >= 0.80, both well above the rule baseline"""
+    import sys
+
+    from sklearn.metrics import f1_score
+
+    from smartvitals_core import rules
+    from smartvitals_core.generator import simulate_cohort
+    from smartvitals_core.vitals import VITALS
+
+    sys.path.insert(0, str(ROOT / "ml" / "training"))
+    from dataset import build_dataset
+
+    b = joblib.load(MODEL)
+    profiles = make_cohort(6, 777)
+    ds = build_dataset(profiles, simulate_cohort(profiles, 1440, 777))
+    c = ds[ds["quality_status"].isin(["VALID", "LATE"])]
+    proba = b["model"].predict_proba(c[[f"f_{n}" for n in FEATURE_NAMES]].to_numpy(float))
+    pred = proba[:, :2].argmax(1)
+    pred[proba[:, 2] >= b["critical_threshold"]] = 2
+    y = c["label"].to_numpy()
+    rule_pred = rules.classify_frame(c[list(VITALS)])
+
+    def crit_recall(p):
+        return ((p == 2) & (y == 2)).sum() / max((y == 2).sum(), 1)
+
+    assert (y == 2).sum() > 100  # the fresh cohort really contains critical deterioration
+    assert f1_score(y, pred, average="macro") >= 0.85 and crit_recall(pred) >= 0.80
+    assert f1_score(y, pred, average="macro") > f1_score(y, rule_pred, average="macro") + 0.2
+    assert crit_recall(pred) > crit_recall(rule_pred) + 0.3

@@ -22,6 +22,13 @@ from smartvitals_core.vitals import CLASSES, VITAL_LABELS, VITALS
 log = logging.getLogger("smartvitals.model")
 
 
+def _finite(x) -> bool:
+    try:
+        return x is not None and bool(np.isfinite(float(x)))
+    except (TypeError, ValueError):
+        return False
+
+
 class ModelUnavailable(RuntimeError):
     pass
 
@@ -88,7 +95,7 @@ class ModelService:
         """Occlusion explanation: drop in P(predicted class) when one vital is set to the patient's baseline."""
         if self.bundle is None or cls == 0:
             return []
-        vitals = [v for v in VITALS if glucose_monitored or v != "glucose_mg_dl"]
+        vitals = [v for v in VITALS if (glucose_monitored or v != "glucose_mg_dl") and _finite(baseline.get(v))]
         rows = [features] + [neutralise_group(features, v, baseline, glucose_monitored) for v in vitals]
         x = pd.concat(rows, ignore_index=True)[FEATURE_NAMES].to_numpy(dtype=float)
         with self._lock:
@@ -102,7 +109,7 @@ class ModelService:
                         "vital": v,
                         "label": VITAL_LABELS[v],
                         "value": float(features[v].iloc[0]),
-                        "baseline": None if baseline.get(v) is None else float(baseline[v]),
+                        "baseline": round(float(baseline[v]), 1),
                         "trend_per_step": round(float(features[f"{v}_slope10"].iloc[0]), 3),
                         "contribution": round(contrib, 3),
                     }

@@ -76,10 +76,27 @@ with t2:
         adm = a3.number_input("Admissions (12 m)", 0, 50, 0)
         conds = st.multiselect("Chronic conditions", ["HTN", "T2DM", "T1DM", "AF"], help="HTN hypertension · T2DM/T1DM diabetes · AF cardiac arrhythmia")
         clin = st.selectbox("Assigned clinician", list(copts), format_func=lambda i: copts[i]) if copts else None
-        st.caption("Risk category is calculated automatically from conditions, age and admissions. Baseline vitals can be set later; defaults are used meanwhile.")
+        st.markdown("**Enrolment baseline vitals** (optional)")
+        b1, b2, b3 = st.columns(3)
+        b_hr = b1.number_input("Heart rate (bpm)", 20.0, 250.0, value=None, step=1.0)
+        b_spo2 = b2.number_input("SpO₂ (%)", 50.0, 100.0, value=None, step=1.0)
+        b_temp = b3.number_input("Temperature (°C)", 30.0, 43.0, value=None, step=0.1)
+        b4, b5, b6 = st.columns(3)
+        b_sbp = b4.number_input("Systolic BP (mmHg)", 50.0, 260.0, value=None, step=1.0)
+        b_dbp = b5.number_input("Diastolic BP (mmHg)", 25.0, 160.0, value=None, step=1.0)
+        b_glu = b6.number_input("Glucose (mg/dL, diabetic only)", 20.0, 600.0, value=None, step=1.0)
+        st.caption(
+            "Risk category is calculated automatically from conditions, age and admissions. "
+            "Any baseline left empty is enrolled automatically from the patient's first 30 valid readings."
+        )
         if st.form_submit_button("Create patient"):
+            baseline = {
+                k: v
+                for k, v in {"heart_rate": b_hr, "spo2": b_spo2, "systolic_bp": b_sbp, "diastolic_bp": b_dbp, "temperature_c": b_temp, "glucose_mg_dl": b_glu}.items()
+                if v is not None
+            }
             try:
-                res = api.post("/patients", {"synthetic_name": name, "age": int(age), "sex": sex, "condition_codes": conds, "prior_admissions_12m": int(adm), "assigned_clinician_id": clin})
+                res = api.post("/patients", {"synthetic_name": name, "age": int(age), "sex": sex, "condition_codes": conds, "prior_admissions_12m": int(adm), "assigned_clinician_id": clin, "baseline": baseline})
                 st.success(f"Created {res['mrn']} — risk {res['risk_category']} (score {res['risk_score']}). Device {res['device_serial']} provisioning key (shown once): `{res['device_key']}`")
             except api.ApiError as exc:
                 show_error(exc)

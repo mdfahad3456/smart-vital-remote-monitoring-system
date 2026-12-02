@@ -1,0 +1,76 @@
+TC-I01	Health endpoint reports database and model	Pass
+TC-I02	Patient creation with automatic risk category	Pass
+TC-I03	Invalid patient data rejected	Pass
+TC-I04	Re-assigning a patient changes who can access it	Pass
+TC-I05	Sensor data ingestion of a normal reading	Pass
+TC-I06	Warning readings create a WARNING alert after persistence	Pass
+TC-I07	Critical readings automatically generate a complete alert	Pass
+TC-I08	Hard safety limit raises CRITICAL immediately	Pass
+TC-I09	Repeated triggers do not flood clinicians; warning escalates to critical	Pass
+TC-I10	Missing sensor data is never classified Critical; sustained loss raises a TECHNICAL alert	Pass
+TC-I11	Missing values never cause Critical, but present dangerous values still alert	Pass
+TC-I12	Sensor artefact distinguished from deterioration	Pass
+TC-I13	Invalid sensor values	Pass
+TC-I14	Delayed readings are accepted, ordered by device time and flagged	Pass
+TC-I15	Duplicate readings are idempotent	Pass
+TC-I16	Ingestion is protected by per-device credentials	Pass
+TC-I17	Historical readings retrieval with time filter	Pass
+TC-I18	Patient-specific thresholds change classification	Pass
+TC-I19	Threshold validation and protection	Pass
+TC-I20	Alert acknowledge/resolve lifecycle and warning cooldown	Pass
+TC-I21	Dashboard data updates when new readings arrive	Pass
+TC-I22	Configurable sensor interval reaches the device	Pass
+TC-I23	Patient registered without baseline vitals	Pass
+TC-I24	Missing baseline falls back to the window median, never NaN	Pass
+TC-R01	Database failure during ingestion	Pass
+TC-R02	Health check detects database unavailability	Pass
+TC-R03	Model prediction error handled safely	Pass
+TC-R04	Unexpected exception inside the model	Pass
+TC-R05	Sensor disconnection	Pass
+TC-R06	Network interruption at the edge	Pass
+TC-R07	Edge hard-limit check works offline	Pass
+TC-R08	Retransmitted readings after a lost acknowledgement	Pass
+TC-R09	Cloud returns 5xx	Pass
+TC-R10	One malformed reading cannot block the edge queue	Pass
+TC-M01	Saved model matches the backend feature contract	Pass
+TC-M02	Required evaluation metrics present for every model	Pass
+TC-M03	Train/test split is by patient (no leakage)	Pass
+TC-M04	Selected model outperforms the rule baseline on unseen patients	Pass
+TC-M05	Data-quality layer rarely mistakes genuine deterioration for a sensor fault	Pass
+TC-M06	Deployed alert policy detects critical episodes without alerting on faulty data	Pass
+TC-M07	Saved model re-evaluated live (not from recorded JSON) on brand-new synthetic patients	Pass
+TC-S01	Successful authentication	Pass
+TC-S02	Invalid login	Pass
+TC-S03	Brute-force protection	Pass
+TC-S04	Secure password storage	Pass
+TC-S05	Protected API endpoints	Pass
+TC-S06	Token integrity	Pass
+TC-S07	Clinicians only access their assigned patients	Pass
+TC-S08	Object-level authorisation on every patient endpoint	Pass
+TC-S09	Alert actions restricted to the assigned clinician	Pass
+TC-S10	A patient cannot access another patient's information	Pass
+TC-S11	Role-based access control for administration	Pass
+TC-S12	Password policy	Pass
+TC-S13	Deactivated accounts cannot use existing tokens or log in	Pass
+TC-S14	Defensive HTTP headers on API responses	Pass
+TC-U01	Valid reading passes data-quality checks	Pass
+TC-U02	Missing value is MISSING, never classifiable	Pass
+TC-U03	Glucose required only when monitored	Pass
+TC-U04[bad0]	Physically impossible values are INVALID	Pass
+TC-U04[bad1]	Physically impossible values are INVALID	Pass
+TC-U04[bad2]	Physically impossible values are INVALID	Pass
+TC-U04[bad3]	Physically impossible values are INVALID	Pass
+TC-U05	Isolated spike is a suspected artefact; a persisting change is confirmed	Pass
+TC-U06	Frozen sensor (flatline) detected	Pass
+TC-U07	Delayed and future timestamps	Pass
+TC-U08	Patient-aware artefact tolerance for atrial fibrillation	Pass
+TC-U09	Adapted NEWS2 rule classification	Pass
+TC-U10	Default thresholds and hard safety limits	Pass
+TC-U11	Risk category from conditions, age and admissions	Pass
+TC-U12	Live features equal training features	Pass
+TC-U13	Trend feature measures slope per reading	Pass
+TC-U14	Persistence rule with hard-limit bypass	Pass
+TC-U15	De-duplication, escalation and cooldown	Pass
+TC-U16	Synthetic generator is reproducible and labels all classes	Pass
+TC-U17	Simulated wearable emits complete, timestamped, patient-linked readings	Pass
+TC-U18	Demo scenario is well-formed and can force a critical episode	Pass

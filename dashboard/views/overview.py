@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import streamlit as st
 from components import api
-from components.ui import CLASS_COLOURS, QUALITY_TEXT, ago, bp, chip, class_badge, fmt_time, fmt_value, footer, risk_badge, show_error
+from components.ui import CLASS_COLOURS, QUALITY_TEXT, ago, bp, chip, class_badge, esc, fmt_time, fmt_value, footer, risk_badge, show_error
 
 st.title("Overview")
 REFRESH = st.session_state.get("refresh_seconds", 5)
@@ -20,7 +20,7 @@ def live() -> None:
         return
     crit = [p for p in patients if any(a["alert_type"] == "CLINICAL" and a["severity"] == "CRITICAL" for a in p["open_alerts"])]
     if crit:
-        names = ", ".join(f"{p['synthetic_name']} ({p['mrn']})" for p in crit)
+        names = ", ".join(f"{esc(p['synthetic_name'])} ({esc(p['mrn'])})" for p in crit)
         st.markdown(f'<div class="sv-banner">🚨 {len(crit)} ACTIVE CRITICAL ALERT{"S" if len(crit) > 1 else ""}: {names}</div>', unsafe_allow_html=True)
 
     c = st.columns(8)
@@ -51,7 +51,7 @@ def live() -> None:
             dev = "🔌 OFFLINE" if p["device_status"] == "OFFLINE" else f"last reading {ago(lt.get('measured_at'))}"
             with cols[i % 3]:
                 st.markdown(
-                    f'<div class="sv-card {kind}"><b>{p["synthetic_name"]}</b> <span class="sv-muted">{p["mrn"]} · {p["age"]}y</span><br>'
+                    f'<div class="sv-card {kind}"><b>{esc(p["synthetic_name"])}</b> <span class="sv-muted">{esc(p["mrn"])} · {p["age"]}y</span><br>'
                     f'{class_badge(cls)} {risk_badge(p["risk_category"])}<br>'
                     f'<span class="sv-muted">HR</span> <b>{fmt_value(lt.get("heart_rate"), "")}</b> · <span class="sv-muted">SpO₂</span> <b>{fmt_value(lt.get("spo2"), "%")}</b> · '
                     f'<span class="sv-muted">BP</span> <b>{bp(lt)}</b> · <span class="sv-muted">T</span> <b>{fmt_value(lt.get("temperature_c"), "")}</b>'
@@ -69,8 +69,8 @@ def live() -> None:
         for e in s["recent_activity"]:
             colour = CLASS_COLOURS.get(e["severity"]) if e["alert_type"] == "CLINICAL" else "#5f6b7a"
             st.markdown(
-                f'<div class="sv-card" style="border-left:5px solid {colour}"><span class="sv-muted">{fmt_time(e["time"])} · {e["event"]} · {e["alert_type"]} {e["severity"]}</span><br>'
-                f'<b>{e["patient_name"]}</b> ({e["patient_mrn"]})<br><span class="sv-muted">{e["message"]}</span></div>',
+                f'<div class="sv-card" style="border-left:5px solid {colour}"><span class="sv-muted">{fmt_time(e["time"])} · {esc(e["event"])} · {esc(e["alert_type"])} {esc(e["severity"])}</span><br>'
+                f'<b>{esc(e["patient_name"])}</b> ({esc(e["patient_mrn"])})<br><span class="sv-muted">{esc(e["message"])}</span></div>',
                 unsafe_allow_html=True,
             )
 

@@ -1,5 +1,10 @@
 const pptxgen = require("pptxgenjs");
-const { applyTheme } = require("/root/.claude/skills/synced/0d4929b2-d6f9-49f3-a771-636e0d81a548_7fd6a897-e41b-45c8-bdb6-930688653fb0/pptx/scripts/apply_theme.js");
+// Optional theme post-processor (was a machine-specific path). Set APPLY_THEME_JS to use one;
+// without it the deck is still built with the same colours and fonts set below.
+let applyTheme = async () => {};
+if (process.env.APPLY_THEME_JS) {
+  try { ({ applyTheme } = require(process.env.APPLY_THEME_JS)); } catch (e) { console.warn("APPLY_THEME_JS not loaded:", e.message); }
+}
 const R = require("path").resolve(__dirname, "../..") + "/";
 const THEME = { name: "Smart Vitals", headFontFace: "Cambria", bodyFontFace: "Calibri",
   colors: { dk1: "16262E", lt1: "FFFFFF", dk2: "0B3C49", lt2: "EEF4F5", accent1: "1F7A8C", accent2: "E4572E", accent3: "F2A541", accent4: "2E8B57", accent5: "5F6B7A", accent6: "9BC4CB", hlink: "1F7A8C", folHlink: "5F6B7A" } };

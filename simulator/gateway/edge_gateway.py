@@ -9,6 +9,9 @@ Responsibilities at the edge (justified in the Stage 2 edge-vs-cloud comparison)
   deleted only after the cloud acknowledges it, so network outages and restarts lose nothing.
   Replayed readings keep their original device timestamps (the cloud marks them LATE).
 * Retransmission is safe because the cloud ingests idempotently on (device, sequence_no).
+* A batch the cloud rejects permanently (403/413/422) is re-sent one reading at a time; only the
+  readings that are still rejected are moved to a local dead-letter table (kept for inspection),
+  so one malformed reading can never block the rest of the queue.
 * Heartbeats let the cloud distinguish "device offline" from "patient stable".
 """
 from __future__ import annotations
@@ -38,6 +41,10 @@ class BufferStore:
             self._conn.execute(
                 "CREATE TABLE IF NOT EXISTS buffer (serial TEXT, seq INTEGER, priority INTEGER, payload TEXT, PRIMARY KEY (serial, seq))"
             )
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS rejected (serial TEXT, seq INTEGER, status INTEGER, reason TEXT, payload TEXT, "
+                "rejected_at REAL, PRIMARY KEY (serial, seq))"
+            )
             self._conn.commit()
 
     def put(self, serial: str, seq: int, payload: dict, priority: bool) -> None:
@@ -57,6 +64,21 @@ class BufferStore:
             self._conn.executemany("DELETE FROM buffer WHERE serial = ? AND seq = ?", [(serial, s) for s in seqs])
             self._conn.commit()
 
+    def reject(self, serial: str, payload: dict, status: int, reason: str) -> None:
+        """Move one reading from the buffer to the dead-letter table (atomic)."""
+        with self._lock:
+            self._conn.execute(
+                "INSERT OR REPLACE INTO rejected VALUES (?, ?, ?, ?, ?, ?)",
+                (serial, payload["sequence_no"], status, reason[:500], json.dumps(payload), time.time()),
+            )
+            self._conn.execute("DELETE FROM buffer WHERE serial = ? AND seq = ?", (serial, payload["sequence_no"]))
+            self._conn.commit()
+
+    def rejected(self, serial: str) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute("SELECT seq, status, reason FROM rejected WHERE serial = ? ORDER BY seq", (serial,)).fetchall()
+        return [{"sequence_no": r[0], "status": r[1], "reason": r[2]} for r in rows]
+
     def size(self, serial: str | None = None) -> int:
         with self._lock:
             if serial is None:
@@ -70,6 +92,7 @@ class GatewayStats:
     acked: int = 0
     duplicates_acked: int = 0
     send_failures: int = 0
+    rejected: int = 0
     local_alerts: int = 0
     edge_flags: dict = field(default_factory=dict)
 
@@ -121,6 +144,45 @@ class EdgeGateway:
         return time.time() < self.disconnected_until
 
     # ---------------------------------------------------------------- uplink
+    PERMANENT_REJECTIONS = (403, 413, 422)  # the payload itself is unacceptable: retrying cannot help
+
+    def _post(self, readings: list[dict]):
+        self.stats.sent += len(readings)
+        return self.session.post(f"{self.api_url}/api/v1/ingest/readings", json={"readings": readings}, headers=self.headers, timeout=self.timeout_s)
+
+    def _acked(self, batch: list[dict], body: dict) -> None:
+        self.store.ack(self.serial, [r["sequence_no"] for r in batch])
+        self.stats.acked += body["stored"]
+        self.stats.duplicates_acked += body["duplicates"]
+        self.last_ack = (self.last_ack + batch)[-5:]
+        for res in body["results"]:
+            if res.get("alert_action") in ("CREATE", "ESCALATE"):
+                log.info("[%s] cloud raised alert: %s (%s)", self.serial, res.get("classification"), res.get("alert_action"))
+
+    def _isolate(self, batch: list[dict]) -> int | None:
+        """Re-send a rejected batch one reading at a time. Readings the cloud still rejects go to the
+        dead-letter table; the rest are delivered. Returns readings delivered, or None if sending
+        must stop (network/server problem); undelivered readings stay buffered."""
+        delivered = 0
+        for reading in batch:
+            try:
+                resp = self._post([reading])
+            except requests.RequestException as exc:
+                self.stats.send_failures += 1
+                log.warning("[%s] uplink error while isolating a rejected batch (%s)", self.serial, exc.__class__.__name__)
+                return None
+            if resp.status_code == 200:
+                self._acked([reading], resp.json())
+                delivered += 1
+            elif resp.status_code in self.PERMANENT_REJECTIONS:
+                self.store.reject(self.serial, reading, resp.status_code, resp.text)
+                self.stats.rejected += 1
+                log.error("[%s] reading %s rejected by cloud (%s), moved to dead-letter table: %s", self.serial, reading["sequence_no"], resp.status_code, resp.text[:200])
+            else:
+                self.stats.send_failures += 1
+                return None
+        return delivered
+
     def flush(self) -> int:
         """Send buffered readings oldest-first (priority first). Returns readings acknowledged."""
         if self.disconnected:
@@ -133,30 +195,30 @@ class EdgeGateway:
             if self.network_down:
                 return total
             try:
-                self.stats.sent += len(batch)
-                resp = self.session.post(f"{self.api_url}/api/v1/ingest/readings", json={"readings": batch}, headers=self.headers, timeout=self.timeout_s)
+                resp = self._post(batch)
             except requests.RequestException as exc:
                 self.stats.send_failures += 1
                 log.warning("[%s] uplink error (%s); %d readings kept in buffer", self.serial, exc.__class__.__name__, self.store.size(self.serial))
                 return total
             if resp.status_code == 200:
-                body = resp.json()
-                self.store.ack(self.serial, [r["sequence_no"] for r in batch])
-                self.stats.acked += body["stored"]
-                self.stats.duplicates_acked += body["duplicates"]
-                self.last_ack = (self.last_ack + batch)[-5:]
+                self._acked(batch, resp.json())
                 total += len(batch)
-                for res in body["results"]:
-                    if res.get("alert_action") in ("CREATE", "ESCALATE"):
-                        log.info("[%s] cloud raised alert: %s (%s)", self.serial, res.get("classification"), res.get("alert_action"))
                 if len(batch) < self.batch_size:
                     return total
-            elif resp.status_code in (401, 403, 413, 422):
-                # Permanent rejection: keep data for inspection but stop retrying this batch.
-                log.error("[%s] cloud rejected batch (%s): %s", self.serial, resp.status_code, resp.text[:200])
+            elif resp.status_code in self.PERMANENT_REJECTIONS:
+                # Something in this batch is unacceptable. Find it without losing the good readings.
+                self.stats.send_failures += 1
+                log.warning("[%s] cloud rejected batch (%s); re-sending readings individually", self.serial, resp.status_code)
+                delivered = self._isolate(batch)
+                if delivered is None:
+                    return total
+                total += delivered
+            elif resp.status_code == 401:
+                # Device credentials refused: nothing can be sent, but the data is kept.
+                log.error("[%s] device credentials rejected (401); %d readings kept in buffer", self.serial, self.store.size(self.serial))
                 self.stats.send_failures += 1
                 return total
-            else:  # 5xx: database or server problem -> retry later, keep buffer
+            else:  # 5xx / 409: database or server problem -> retry later, keep buffer
                 self.stats.send_failures += 1
                 log.warning("[%s] cloud returned %s; keeping %d buffered", self.serial, resp.status_code, self.store.size(self.serial))
                 return total

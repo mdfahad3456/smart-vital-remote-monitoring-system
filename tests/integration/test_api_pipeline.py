@@ -249,3 +249,58 @@ def test_monitoring_config_and_device_config(client, patel_patient, tokens):
     assert r.status_code == 200 and r.json()["interval_seconds"] == 2
     f = Feeder(client, patel_patient)
     assert client.get("/api/v1/ingest/config", headers=f.headers).json()["interval_seconds"] == 2
+
+
+def test_patient_without_baseline(client, tokens, db):
+    """TC-I23 | Patient registered without baseline vitals | Input: admin creates HTN patient with no baseline; 30 normal readings, then warning readings | Expected: every batch 200, explanation baselines finite (JSON-safe), baseline auto-enrolled from the first 30 VALID readings and audit-logged"""
+    import math
+    import uuid
+
+    from app.models import Patient
+
+    clin = client.get("/api/v1/clinicians", headers=tokens["admin"]).json()[0]
+    p = client.post(
+        "/api/v1/patients",
+        headers=tokens["admin"],
+        json={"synthetic_name": "No Baseline", "age": 64, "sex": "M", "condition_codes": ["HTN"], "assigned_clinician_id": clin["id"]},
+    ).json()
+    assert all(v is None for v in p["baseline"].values())
+    f = Feeder(client, p)
+    f.baseline = {"heart_rate": 74, "spo2": 97, "systolic_bp": 138, "diastolic_bp": 86, "temperature_c": 36.7, "glucose_mg_dl": None}
+    t0 = datetime.now(timezone.utc) - timedelta(seconds=80)
+    stamps = iter(t0 + timedelta(seconds=2 * i) for i in range(40))  # on time: within the lateness tolerance
+    for _ in range(3):
+        r = f.send(raw=[f.reading(f.normal(), measured_at=next(stamps)) for _ in range(10)])
+        assert r.status_code == 200, r.text
+        assert all(o["quality_status"] == "VALID" for o in r.json()["results"])
+    detail = client.get(f"/api/v1/patients/{p['id']}", headers=tokens["admin"]).json()
+    enrolled = detail["baseline"]
+    assert all(enrolled[v] is not None for v in ("heart_rate", "spo2", "systolic_bp", "diastolic_bp", "temperature_c"))
+    assert enrolled["glucose_mg_dl"] is None and abs(enrolled["heart_rate"] - 74) <= 1
+    assert client.get("/api/v1/audit-logs", headers=tokens["admin"], params={"action": "BASELINE_ENROLLED"}).json()
+    r = f.send(raw=[f.reading(f.normal(heart_rate=118, systolic_bp=190, diastolic_bp=112), measured_at=next(stamps)) for _ in range(3)])
+    assert r.status_code == 200, r.text
+    assert any(o["classification"] in ("WARNING", "CRITICAL") for o in r.json()["results"])
+    pid = uuid.UUID(p["id"])
+    preds = list(db.scalars(select(Prediction).where(Prediction.patient_id == pid)))
+    assert preds
+    for pred in preds:
+        for e in pred.explanation or []:
+            assert e["baseline"] is not None and math.isfinite(e["baseline"]) and math.isfinite(e["value"])
+    assert db.get(Patient, pid).baseline_heart_rate is not None
+
+
+def test_effective_baseline_never_nan():
+    """TC-I24 | Missing baseline falls back to the window median, never NaN | Input: patient with no baseline, 11-reading window | Expected: finite baseline per monitored vital"""
+    import math
+
+    import pandas as pd
+
+    from app.models import Patient
+    from app.services.ingestion import effective_baseline
+
+    p = Patient(mrn="X", synthetic_name="X", age=50, baseline_heart_rate=None, baseline_spo2=96.0)
+    frame = pd.DataFrame({"heart_rate": [70.0 + i for i in range(11)], "spo2": [96.0] * 11, "systolic_bp": [120.0] * 11, "diastolic_bp": [80.0] * 11, "temperature_c": [36.7] * 11, "glucose_mg_dl": [float("nan")] * 11})
+    b = effective_baseline(p, frame)
+    assert b["heart_rate"] == 75.0 and b["spo2"] == 96.0
+    assert all(math.isfinite(b[v]) for v in ("heart_rate", "spo2", "systolic_bp", "diastolic_bp", "temperature_c"))

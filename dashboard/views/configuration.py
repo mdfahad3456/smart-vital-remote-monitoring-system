@@ -58,16 +58,24 @@ edited = st.data_editor(
         "updated_at": "Updated",
     },
 )
+def _row_values(r) -> dict:
+    return {k: (None if pd.isna(r[k]) or r[k] == "" else (float(r[k]) if k != "reason" else str(r[k]))) for k in edit_cols}
+
+
 if st.button("Save thresholds", type="primary"):
-    items = []
-    for _, r in edited.iterrows():
-        items.append({k: (None if pd.isna(r[k]) or r[k] == "" else (float(r[k]) if k != "reason" else str(r[k]))) for k in edit_cols} | {"vital": r["vital"]})
-    try:
-        api.put(f"/patients/{pid}/thresholds", {"thresholds": items})
-        st.success("Thresholds saved and audit-logged.")
-        st.rerun()
-    except api.ApiError as exc:
-        show_error(exc)
+    # Send only the rows the clinician actually changed, so untouched vitals keep their
+    # "system default" status and the audit log records only real changes.
+    original = {r["vital"]: _row_values(r) for _, r in df.iterrows()}
+    items = [_row_values(r) | {"vital": r["vital"]} for _, r in edited.iterrows() if _row_values(r) != original[r["vital"]]]
+    if not items:
+        st.info("No threshold changes to save.")
+    else:
+        try:
+            api.put(f"/patients/{pid}/thresholds", {"thresholds": items})
+            st.success(f"Saved {len(items)} changed threshold(s); audit-logged.")
+            st.rerun()
+        except api.ApiError as exc:
+            show_error(exc)
 
 st.subheader("Monitoring configuration")
 with st.form(f"cfg_{pid}"):

@@ -35,15 +35,17 @@ from app.db.session import utcnow
 from app.ml_runtime.model_service import ModelUnavailable, model_service
 from app.models import Device, ModelVersion, Patient, Prediction, SensorReading
 from app.services import alerts as alert_svc
+from app.services import audit
 from app.services.thresholds import thresholds_for
 from smartvitals_core import rules
 from smartvitals_core.features import HISTORY_WINDOW, compute_features
-from smartvitals_core.quality import CLASSIFIABLE, MISSING, assess_reading, step_overrides_for
+from smartvitals_core.quality import CLASSIFIABLE, MISSING, assess_reading, required_vitals, step_overrides_for
 from smartvitals_core.risk import context_features
 from smartvitals_core.vitals import CLASSES, VITALS, hard_limit_breaches, threshold_breaches
 
 log = logging.getLogger("smartvitals.ingest")
 UNUSABLE = ("MISSING", "INVALID", "SUSPECT_ARTEFACT")
+ENROLMENT_READINGS = 30  # VALID readings used to enrol a missing baseline
 
 
 class IngestAuthError(PermissionError):
@@ -67,6 +69,58 @@ def _active_model_version_id(db: Session) -> int | None:
         db.add(mv)
         db.flush()
     return mv.id
+
+
+def effective_baseline(patient: Patient, frame: pd.DataFrame) -> dict[str, float]:
+    """Patient baseline with every value finite.
+
+    A vital with no recorded baseline (e.g. a patient registered without enrolment vitals) falls
+    back to the median of the current feature window, which is exactly what compute_features
+    would do internally. Making it explicit keeps NaN out of the explanation stored as JSON
+    (PostgreSQL rejects NaN in JSON columns) and out of the occlusion explanation itself.
+    """
+    out: dict[str, float] = {}
+    for k, v in patient.baseline().items():
+        if v is not None and math.isfinite(v):
+            out[k] = float(v)
+            continue
+        col = frame[k].to_numpy(dtype=float) if k in frame else np.array([])
+        med = float(np.nanmedian(col)) if col.size and np.isfinite(col).any() else float("nan")
+        out[k] = med if math.isfinite(med) else float("nan")
+    return out
+
+
+def maybe_enrol_baseline(db: Session, patient: Patient) -> list[str]:
+    """Auto-enrolment: if a monitored vital has no baseline yet, set it from the median of the
+    patient's first ``ENROLMENT_READINGS`` VALID readings. Returns the vitals enrolled.
+
+    Without this, a patient registered without baseline vitals would be compared only with a
+    rolling ~11-reading median, so gradual deterioration would barely move the delta features.
+    """
+    req = required_vitals(bool(patient.monitoring_config and patient.monitoring_config.glucose_enabled))
+    missing = [v for v in req if getattr(patient, f"baseline_{v}") is None]
+    if not missing:
+        return []
+    rows = list(
+        db.scalars(
+            select(SensorReading)
+            .where(SensorReading.patient_id == patient.id, SensorReading.quality_status == "VALID")
+            .order_by(SensorReading.measured_at)
+            .limit(ENROLMENT_READINGS)
+        )
+    )
+    if len(rows) < ENROLMENT_READINGS:
+        return []
+    enrolled = []
+    for v in missing:
+        vals = [getattr(r, v) for r in rows if getattr(r, v) is not None]
+        if vals:
+            setattr(patient, f"baseline_{v}", round(float(np.median(vals)), 1))
+            enrolled.append(v)
+    if enrolled:
+        audit.record(db, "BASELINE_ENROLLED", None, "patient", patient.id, username="system", details={"vitals": enrolled, "readings": len(rows)})
+        log.info("Baseline enrolled for %s from %d valid readings: %s", patient.mrn, len(rows), enrolled)
+    return enrolled
 
 
 def _row_to_hist(r: SensorReading) -> dict:
@@ -102,7 +156,7 @@ def classify(db: Session, patient: Patient, reading: SensorReading, history: lis
     try:
         valid_hist = [h for h in history if h.quality_status in CLASSIFIABLE][-HISTORY_WINDOW:]
         frame = pd.DataFrame([h.values() for h in valid_hist] + [reading.values()], columns=list(VITALS)).astype(float)
-        baseline = {k: (np.nan if v is None else v) for k, v in patient.baseline().items()}
+        baseline = effective_baseline(patient, frame)
         ctx = context_features(patient.condition_codes, patient.age, patient.risk_score)
         ctx["glucose_monitored"] = float(cfg.glucose_enabled)
         feats = compute_features(frame, baseline, ctx).iloc[[-1]].reset_index(drop=True)
@@ -243,6 +297,8 @@ def process_batch(db: Session, device: Device, readings: list, received_at: date
         else:
             state.consecutive_unusable = 0
             alert_svc.auto_resolve_technical(db, patient.id, ("DATA_QUALITY",), "Auto-resolved: valid sensor data resumed", now=received_at)
+            if q.status == "VALID":
+                maybe_enrol_baseline(db, patient)
         results.append(result)
 
     # Device health from this contact.

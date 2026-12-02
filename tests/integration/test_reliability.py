@@ -142,3 +142,17 @@ def test_server_error_keeps_buffer(gateway, monkeypatch):
     monkeypatch.setattr(gw.session, "post", lambda *a, **k: Resp())
     gw.accept(f.reading(f.normal()))
     assert gw.flush() == 0 and gw.store.size(gw.serial) == 1 and gw.stats.send_failures == 1
+
+
+def test_rejected_reading_does_not_block_queue(gateway, db):
+    """TC-R10 | One malformed reading cannot block the edge queue | Input: 5 buffered readings, one with a non-numeric value and one for another patient | Expected: batch re-sent one by one; 3 good readings stored, 2 moved to the dead-letter table, buffer empty"""
+    gw, f = gateway
+    readings = [f.reading(f.normal()) for _ in range(5)]
+    readings[1]["heart_rate"] = "abc"  # 422 at the API boundary
+    readings[3]["patient_mrn"] = "SV-0099"  # 403: not this device's patient
+    for r in readings:
+        gw.store.put(gw.serial, r["sequence_no"], r, False)
+    assert gw.flush() == 3
+    assert gw.store.size(gw.serial) == 0 and gw.stats.rejected == 2
+    assert [(x["sequence_no"], x["status"]) for x in gw.store.rejected(gw.serial)] == [(readings[1]["sequence_no"], 422), (readings[3]["sequence_no"], 403)]
+    assert db.scalar(select(func.count(SensorReading.id))) == 3

@@ -32,6 +32,15 @@ Simulated wearables stream heart rate, SpO₂, blood pressure, temperature and (
 | Stage 1–2 analysis | `docs/stage-1-2/` |
 | Brief and handout | `docs/brief/` |
 
+## Quick start (one command)
+
+```bash
+./start.sh            # installs everything and starts the whole system, opens the dashboard
+./start.sh stop       # stop it   (also: ./start.sh status, ./start.sh logs)
+```
+
+It tries Docker first and falls back automatically to a local Python setup (PostgreSQL, or a SQLite file if PostgreSQL is unavailable), installs missing Python/packages, checks the ML model (retrains it if it cannot be loaded) and picks free ports. Options: `--native`, `--sqlite`, `--scenario normal|demo|stress`, `--reset`, `--no-backfill`, `--retrain`. Logs: `.run/`.
+
 ## Run with Docker (recommended)
 
 Requires Docker Desktop.
@@ -79,7 +88,7 @@ bash scripts/run_local.sh demo                        # API :8000, simulator :81
 ## Tests and evidence
 
 ```bash
-pytest                                   # 72 tests; uses TEST_DATABASE_URL or the local smartvitals_test DB, else SQLite
+pytest                                   # 76 tests; uses TEST_DATABASE_URL or the local smartvitals_test DB, else SQLite
 python scripts/generate_test_report.py   # re-runs tests and regenerates docs/evidence/test-results/
 python scripts/verify_demo.py            # after a 'demo' scenario run: end-to-end checks via the API
 python scripts/capture_screenshots.py --prefix X --user admin --shots overview,alerts,patient:SV-0002   # needs Playwright
